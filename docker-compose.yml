@@ -1,0 +1,75 @@
+services:
+  splunk:
+    image: splunk/splunk:latest
+    container_name: splunk-enterprise
+    hostname: splunk
+    restart: unless-stopped
+    ports:
+      - "8000:8000"   # Splunk Web Interface
+      - "8088:8088"   # HTTP Event Collector
+      - "8089:8089"   # Splunk Management Port
+      - "9997:9997"   # Splunk Indexer Port
+      - "1514:514/udp" # Syslog UDP
+      - "1514:514/tcp" # Syslog TCP
+    environment:
+      - SPLUNK_GENERAL_TERMS=--accept-sgt-current-at-splunk-com
+      - SPLUNK_START_ARGS=--accept-license
+      - SPLUNK_PASSWORD=${SPLUNK_PASSWORD:-changeme123}
+      - SPLUNK_HEC_TOKEN=${SPLUNK_HEC_TOKEN:-}
+      - SPLUNK_ENABLE_LISTEN=9997
+      - SPLUNK_ADD=udp 514,tcp 514
+      - SPLUNK_USER=root
+    volumes:
+      - splunk-etc:/opt/splunk/etc
+      - splunk-var:/opt/splunk/var
+      - ./data:/opt/splunk/data:Z
+      - ./logs:/opt/splunk/logs:Z
+    networks:
+      - splunk-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/en-US/account/login"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 2m
+
+  # Optional: Splunk Universal Forwarder
+  splunk-forwarder:
+    image: splunk/universalforwarder:latest
+    container_name: splunk-forwarder
+    hostname: splunk-forwarder
+    restart: unless-stopped
+    environment:
+      - SPLUNK_GENERAL_TERMS=--accept-sgt-current-at-splunk-com
+      - SPLUNK_START_ARGS=--accept-license
+      - SPLUNK_PASSWORD=${SPLUNK_PASSWORD:-changeme123}
+      - SPLUNK_FORWARD_SERVER=splunk:9997
+      - SPLUNK_USER=root
+    volumes:
+      - forwarder-etc:/opt/splunkforwarder/etc
+      - forwarder-var:/opt/splunkforwarder/var
+      - ./sample-logs:/var/log/sample:ro,Z
+      - /var/log:/host/var/log:ro,Z
+    networks:
+      - splunk-network
+    depends_on:
+      - splunk
+    profiles:
+      - forwarder
+
+volumes:
+  splunk-etc:
+    driver: local
+  splunk-var:
+    driver: local
+  forwarder-etc:
+    driver: local
+  forwarder-var:
+    driver: local
+
+networks:
+  splunk-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

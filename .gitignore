@@ -1,0 +1,49 @@
+# Splunk-specific ignores
+# Ignore local directories and files which are user/environment specific
+local/
+metadata/local.meta
+
+# Ignore packaged app files
+*.spl
+*.tgz
+
+# Ignore log files
+*.log
+log/
+
+# Ignore runtime data, indexes, and state
+var/
+run/
+
+# Ignore lookup files that may contain sensitive or large data.
+# Add specific lookup files back with !lookups/my_static_lookup.csv if they
+# should be in version control.
+lookups/*.csv
+
+# Ignore sensitive files like certificates and private keys
+certs/
+auth/
+*.pem
+*.key
+*.cer
+*.p12
+
+# Python cache and compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+
+# Ignore environment files
+.env
